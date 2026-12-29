@@ -1,2 +1,77 @@
 # latticefold
-Lowest-energy protein conformations for a given sequence and conditions, modelled on a lattice with optimality bounds proved in Lean 4
+
+Lowest-energy conformations of lattice proteins, with optimality bounds to be checked in Lean 4.
+
+Given a sequence and an energy table, the aim is to return the best conformation found (energy *E*) and a proved lower bound (*B*) on the energy of every conformation in the model. The answer is then at most *E − B* from optimal, and optimal when *E = B*.
+
+**Current state.** The optima below come from a branch-and-bound search tested against exhaustive enumeration. They are computed results and have not yet been proved in Lean.
+
+## Model
+
+A conformation is a self-avoiding walk on a lattice, one residue per site. Two residues are in contact when they occupy adjacent sites but are not neighbours in the chain. In the hydrophobic-polar (HP) model [1], each H-H contact contributes −1 to the energy. The tables below give the number of contacts, so higher is better.
+
+## Runs
+
+### 1. Exact optima on the square lattice
+
+29 December 2026, Python 3.14, one CPU core.
+
+| Chain | Length | Parity bound | Optimum | Nodes to exclude better | Seconds |
+|---|---|---|---|---|---|
+| `HPPHPPHPPH` | 10 | 5 | 4 | 184 | 0.0 |
+| `HPHPPHHPHPPHPH` | 14 | 7 | 6 | 1,686 | 0.0 |
+| `HPHPPHHPHPPHPHHPPHPH` | 20 | 11 | 9 | 73,919 | 2.3 |
+| `HHPPHPPHPPHPPHPPHPPHPPHH` | 24 | 11 | 9 | 2,243,105 | 39.1 |
+
+Node counts cover the final search only, the one that shows no conformation scores higher. Seconds cover the whole run.
+
+```
+python runs/hp2d.py          # reproduces the table, about a minute
+python runs/hp2d.py check    # compares the search with exhaustive enumeration
+```
+
+The check reproduces the number of self-avoiding walks of 1 to 9 steps (4, 12, 36, 100, 284, 780, 2172, 5916, 16268). It also confirms that search and enumeration agree on every H/P chain of 3 to 8 residues.
+
+### 2. Existing Lean formalisation
+
+29 December 2026, [Ptyche](https://github.com/bjoernkjoshanssen/ptyche) [2] at commit `1e64465`, Lean 4.35.0 with Mathlib.
+
+| Check | Result |
+|---|---|
+| Default build | succeeds |
+| `HydrophobicPolarModelBacktracking`, not part of the default build | succeeds |
+| Axioms of the five theorems in `runs/ptyche_axioms.lean` | `propext`, `Classical.choice`, `Quot.sound` only |
+
+Ptyche proves that its backtracking search counts exactly the conformations reaching a given score. The search prunes on self-avoidance and tests the score only on complete conformations. Pruning on a score bound, which keeps the node counts above small, is not covered by the theorems examined and is the first thing to be proved here.
+
+## Method
+
+**Parity bound.** On the square and cubic lattices, adjacent sites have opposite parity, so every contact joins an even-numbered residue to an odd-numbered one. An interior residue has at most two free neighbours on the square lattice and a terminal residue at most three. Summing over H residues of each parity and taking the smaller total bounds the number of contacts. The face-centred cubic (FCC) lattice is not bipartite, so this argument does not apply there.
+
+**Pruning.** A partial conformation is abandoned when its score plus an upper bound on the contacts still possible cannot exceed the target. The search is correct only if that bound never underestimates what is still possible.
+
+**Hydrophobic cores.** For the cubic and FCC lattices, CPSP [3] finds provably optimal HP structures by threading the sequence through precomputed optimal H-cores. It is the reference method for longer chains.
+
+**Heuristic search.** Replica-exchange Monte Carlo with pull moves [4] will supply *E* where exact search is out of reach. The original pull-move set [5] is not fully reversible, so the corrected set [6] is required for unbiased sampling.
+
+## Next runs
+
+1. Prove the parity bound and score-based pruning in Lean, and use them to certify the table in run 1.
+2. Compare replica exchange with particle swarm, genetic and greedy searches at equal budgets.
+3. Replace the HP energies with a 20-residue integer contact table.
+4. Move to the cubic lattice, then FCC.
+
+A summary for readers with a biology background is in [PEER.md](PEER.md).
+
+## References
+
+1. Dill, K. A. Theory for the folding and stability of globular proteins. *Biochemistry* 24, 1501–1509 (1985). [doi:10.1021/bi00327a032](https://doi.org/10.1021/bi00327a032)
+2. Kjos-Hanssen, B. Ptyche: Dill's hydrophobic-polar protein folding model in Lean 4. [github.com/bjoernkjoshanssen/ptyche](https://github.com/bjoernkjoshanssen/ptyche)
+3. Mann, M., Will, S. & Backofen, R. CPSP-tools – Exact and complete algorithms for high-throughput 3D lattice protein studies. *BMC Bioinformatics* 9, 230 (2008). [doi:10.1186/1471-2105-9-230](https://doi.org/10.1186/1471-2105-9-230)
+4. Thachuk, C., Shmygelska, A. & Hoos, H. H. A replica exchange Monte Carlo algorithm for protein folding in the HP model. *BMC Bioinformatics* 8, 342 (2007). [doi:10.1186/1471-2105-8-342](https://doi.org/10.1186/1471-2105-8-342)
+5. Lesh, N., Mitzenmacher, M. & Whitesides, S. A complete and effective move set for simplified protein folding. RECOMB (2003). [MERL TR2003-03](https://www.merl.com/publications/docs/TR2003-03.pdf)
+6. Györffy, D., Závodszky, P. & Szilágyi, A. "Pull moves" for rectangular lattice polymer models are not fully reversible. (2012). [doi:10.1109/TCBB.2012.129](https://doi.org/10.1109/TCBB.2012.129)
+
+## Licence
+
+Apache-2.0.
