@@ -69,7 +69,9 @@ Three things the lattice keeps: the chain cannot pass through itself, burying hy
 
 This is the part most likely to be misread, so it is stated bluntly.
 
-The proofs are checked by **Lean 4**, a proof assistant: software that verifies mathematical arguments step by step and rejects anything that does not follow. It is used in mainstream mathematics — the Liquid Tensor Experiment, parts of the classification of finite simple groups — and in verifying safety-critical software. Running on this project's machine already.
+The proofs are checked by **Lean 4**, a proof assistant: software that verifies mathematical arguments step by step and rejects anything that does not follow. It is used in mainstream mathematics — the Liquid Tensor Experiment, parts of the classification of finite simple groups — and in verifying safety-critical software.
+
+This project does not start from nothing. A Lean 4 library for exactly this model already exists and is actively maintained — [Ptyche](https://github.com/bjoernkjoshanssen/ptyche), "Dill's hydrophobic-polar protein folding model in Lean 4", last updated six weeks ago, around 136 KB of Lean including a verified backtracking algorithm, with **no unproved steps anywhere in it**. It is Apache-2.0 licensed, so it can be built on with attribution. The work here extends it to real energy tables and tighter bounds rather than reproving it.
 
 What Lean will establish:
 
@@ -132,10 +134,14 @@ Thermodynamics enters as ΔG = ΔH − TΔS. One modelling point worth flagging:
 
 All thermodynamic values are collected and checked **before any experiment runs**, each stored with its uncertainty, units, temperature and source:
 
-- Miyazawa–Jernigan residue-residue contact energies
-- Pace & Scholtz helix propensities (alanine 0 kcal/mol, glycine ~1 kcal/mol less favourable; reported error ~0.05 kcal/mol)
-- Minor & Kim β-sheet propensities — *paper not yet located; flagged as outstanding*
-- ProThermDB (~31,500 stability measurements) and ThermoMutDB for measured ΔG, ΔH, ΔS — *neither download confirmed working as of 2026; to be tested first*
+Every source below was probed directly on 29 December 2026; status is as found on that date.
+
+- **ThermoMutDB** — measured ΔG, ΔH, ΔS. Live, but it has moved from Melbourne to the University of Queensland; the old hostname survives only as an alias and fails over HTTPS. Full dataset downloads as a single 17 MB JSON file.
+- **ProThermDB** — ~31,500 stability measurements. Site live at IIT Madras, but the dataset sits behind a request form asking for name, email, designation and organisation, so it has to be requested by hand.
+- **PDB** — live, direct download confirmed.
+- **Miyazawa–Jernigan** contact energies — no machine-readable copy found. The 1996 *J. Mol. Biol.* paper is available as a PDF; the matrix will have to be transcribed and checked, or an AAindex entry verified.
+- **Pace & Scholtz** helix propensities (alanine 0 kcal/mol, glycine ~1 kcal/mol less favourable; reported error ~0.05 kcal/mol) — these figures are **second-hand and unverified**: the PMC article returns a bot-check page rather than the text.
+- **β-sheet propensities** — note that **two different scales exist and are not interchangeable.** Minor & Kim (1994, *Nature* 367:660–663) measured theirs in the protein G B1 domain; Kim & Berg (1993, *Nature* 362:267–270) used a zinc-finger host. The Minor & Kim scale spans ~2 kcal/mol excluding proline. Whichever is used must be named in every result, as with the contact table. *An earlier draft of this brief conflated the two.*
 - PDB structures for evaluation
 
 Two controls worth naming:
@@ -168,7 +174,7 @@ That last test is the real payoff of insisting on proofs. A predictor reporting 
 
 ## Status
 
-Plan locked. No project code written. First task is verifying that the data sources and reference implementations still exist, before committing to anything built on top of them.
+Plan locked. No project code written yet. Sources were verified on 29 December 2026: nothing is dead, but ProThermDB needs a request form submitted by hand, and two reference figures (Miyazawa–Jernigan, Pace & Scholtz) are not yet confirmed against the primary papers. Next step is confirming that the existing Lean library compiles locally before anything is built on top of it.
 
 ---
 

@@ -25,7 +25,8 @@ The naive branch-and-bound in the previous draft settles about 20 residues. That
 This reverses the architecture. **Do not** search conformations and hope to prune. Search *cores*, which are far fewer, then fit. This is the single biggest change to the plan, and it is how the E − B gap actually closes.
 
 - [CPSP-tools](https://www.bioinf.uni-freiburg.de/subpage/software/cpsptools.html) · [source](https://github.com/BackofenLab/CPSP-tools) · [web server](http://cpsp.informatik.uni-freiburg.de/) · [CPSP-web-tools paper](https://academic.oup.com/bioinformatics/article/25/5/676/183386)
-- Sources are from the late 2000s; licence and whether it still builds must be checked first.
+- **Checked 29 December 2026.** Repository live, not archived, last pushed 8 March 2023; web server still up. Licence is a permissive BSD/MIT-style grant — use, copy, modify, distribute and license for any purpose, provided copyright notices are retained — so reuse is fine, though GitHub does not auto-detect it. C++ with an autotools build (`configure`, `Makefile.am`), which on Windows means MSYS2 or WSL; **whether it compiles here is still unverified** and is the first thing to try.
+- The README confirms more than the plan assumed: exact and complete prediction of **all** globally optimal *and* suboptimal structures, plus sequence design and neutral-network exploration, on cubic and FCC lattices, with side-chain models as well as backbone. Its "Motivation" paragraph is a copy-paste error about small regulatory RNAs and should be ignored.
 
 ### When exactness runs out, bound it rather than guess
 Integer programming gives a **dual bound**: the LP relaxation yields a value no conformation can beat, so E − B is computable even when optimality is not proven. Cutting planes reportedly closed 94–100% of the integer/LP gap on the tested instances ([IP approach to lattice folding](https://www.researchgate.net/publication/253236183_Protein_Folding_on_Lattices_An_Integer_Programming_Approach)). The same bound-convergence pattern appears in exact side-chain placement via Lagrangian relaxation ([arXiv:1103.1503](https://arxiv.org/pdf/1103.1503)).
@@ -133,11 +134,20 @@ New local repository. Order fixed: **data → basics → dashboard → 3D and re
 ### Phase 0 — parameter database, before any experiment
 One SQLite file, every value traced to source, with uncertainty, units, temperature and the exact integer used in proofs.
 
-- **Contact energies:** Miyazawa–Jernigan 20×20 table.
-- **Helix propensity:** Pace and Scholtz 1998; alanine 0 kcal/mol, glycine ~1 kcal/mol worse, random error ~0.05 kcal/mol ([PMC20282](https://pmc.ncbi.nlm.nih.gov/articles/PMC20282)).
-- **Sheet propensity:** Minor and Kim. *Not yet located — find the paper before relying on it.*
-- **Measured ΔG, ΔH, ΔS:** ProThermDB, ~31,500 points ([IIT Madras](https://web.iitm.ac.in/bioinfo2/prothermdb)); ThermoMutDB, CSV/JSON/SQLite ([paper](https://pmc.ncbi.nlm.nih.gov/articles/PMC7778973)). Neither confirmed live in 2026; test both first.
+**Source check carried out 29 December 2026.** Every source below was probed directly; status is as found on that date.
+
+| Source | Status | What it needs |
+|---|---|---|
+| **ThermoMutDB** | **Live, moved.** Now hosted at the University of Queensland; `biosig.unimelb.edu.au` is only a CNAME alias and its HTTPS fails. Full dataset downloads as 17 MB JSON from `biosig.lab.uq.edu.au/thermomutdb/static/data/thermomutdb.json` | nothing — direct download works |
+| **ProThermDB** | **Live but gated.** Site up at IIT Madras; the entire dataset is behind a form posting to `cgi-bin/prothermdb/file_download.py` | **you must request it**: the form demands name, email, designation and organisation. Not something to submit on your behalf |
+| **PDB** | Live, direct download confirmed | nothing |
+| **Miyazawa–Jernigan** | **No machine-readable copy found.** The 1996 J. Mol. Biol. paper is available as PDF; AAindex entries MIYS960101/MIYS960102 are candidates but unconfirmed | transcribe from the paper, or verify an AAindex entry |
+| **Pace & Scholtz helix scale** | **Unverified.** PMC serves a bot-check page, not the article | open [PMC20282](https://pmc.ncbi.nlm.nih.gov/articles/PMC20282) in a browser, or find another copy |
+| **Minor & Kim sheet scale** | **Found, and the earlier citation was wrong.** Minor & Kim 1994, *Nature* 367:660–663, [doi:10.1038/367660a0](https://www.nature.com/articles/367660a0), uses the **protein G B1 domain** as host, not a zinc finger. The zinc-finger scale is a different paper, Kim & Berg 1993, *Nature* 362:267–270. Scale spans ~2 kcal/mol excluding proline | paywalled; values still not obtained |
+
 - **Structures for evaluation:** PDB, with train/test split by **sequence similarity, not at random** — the document makes this point and it is the single most common way this kind of work fools itself.
+
+Two scales exist for sheet propensity and they are not interchangeable. Whichever is used must be named in every result, as with the contact table.
 
 Consistency check on load: ΔG against ΔH − T·ΔS for every row holding all three. Rows disagreeing beyond stated error are **excluded and listed**, never patched.
 
@@ -147,8 +157,15 @@ Consistency check on load: ΔG against ΔH − T·ΔS for every row holding all 
 - Prove the parity lemma. Then the harder and more valuable one: **a core-based bound** in the CPSP style, since that is what makes the bound tight.
 - Mirror/rotation symmetry removal skipped in Lean: up to 8× (48× in 3D) more branches, but it avoids a fiddly proof. Revisit if branch counts demand it.
 - `decide +kernel` for short chains (trusts only Lean's core); `native_decide` for longer (also trusts the compiler). Every result states which.
-- Lean 4.37.1 already installed locally, with a working Python bridge pattern (JSON output, timeout, low priority). No Mathlib.
-- Check the licence and scope of Kjos-Hanssen's existing Lean 4 HP formalisation ([docs](https://bjoernkjoshanssen.github.io/jxm/docs/Jxm/HydrophobicPolarModel.html)) before writing — a verified backtracking search already exists and may be reusable.
+- Lean 4.37.1 already installed locally, with a working Python bridge pattern (JSON output, timeout, low priority).
+
+**Prior Lean work, checked 29 December 2026 — this changes Phase 1.** The formalisation cited in earlier drafts was not stale and is not where the earlier link pointed. It has been renamed to [bjoernkjoshanssen/ptyche](https://github.com/bjoernkjoshanssen/ptyche) ("Dill's hydrophobic-polar protein folding model in Lean 4"), last pushed 12 November 2026 — six weeks ago, actively maintained. The old `jxm` docs URL is a 404.
+
+What it contains: `HydrophobicPolarModel.lean` (43 KB), `HydrophobicPolarModelBacktracking.lean` (46 KB), `HydrophobicPolarModelBasic.lean` (28 KB) and `BacktrackingVerification.lean` (19 KB), the last proving a general `backtracking_verification` theorem. **Zero occurrences of `sorry` across all four** — everything stated is proved. Licensed **Apache-2.0**, chosen deliberately so modules can move between it, Mathlib, Physlib and LeanBio without relicensing. Reuse is permitted with attribution.
+
+**The cost, and it is a real one.** Ptyche builds on **Mathlib** at Lean **v4.35.0**. The plan previously said "No Mathlib, nothing to download". Reusing this work means taking Mathlib (a multi-gigabyte dependency) and pinning to 4.35.0 rather than the 4.37.1 installed here. The alternative is re-proving from scratch what someone has already proved and given away under a permissive licence, which is hard to justify. **Recommendation: take Mathlib, pin 4.35.0, and build on Ptyche.** Phase 1 then becomes extending a verified backtracking framework to the integer energy tables and the H-core bound, not building one.
+
+First task of Phase 1 is therefore a build check: clone Ptyche, `lake build`, confirm it compiles here before committing to it.
 
 ### Phase 2 — search and bounds
 - **Primary:** REMC with the *corrected* pull-move set.
@@ -181,7 +198,8 @@ What can be compared honestly is coordinate-free: **contact-map overlap** agains
 - Lean proves arithmetic and model-internal optimality, never physical truth. Every claim names its table and rule set.
 - A lattice is coarse: real torsion angles are continuous, side chains have shape. Results transfer as trends.
 - Assembling local optima may miss the global optimum; the project measures that gap rather than assuming it away.
-- Several cited sources date from 2009 or earlier and may be dead or unbuildable. Phase 0 tests them; the plan changes if they are gone.
+- Sources were probed on 29 December 2026 and none is dead, but three are not yet usable: ProThermDB needs a request form submitted by you, the Miyazawa–Jernigan matrix exists only as a paper PDF, and the Pace & Scholtz values could not be read past a bot check. Two builds are unverified — CPSP (autotools C++) and Ptyche (Mathlib, Lean 4.35.0).
+- Taking Ptyche means taking Mathlib, reversing the earlier "no large dependencies" stance, and pinning to Lean 4.35.0 rather than the 4.37.1 installed here.
 - Benchmark energies across the cited papers use different move sets and budgets and are **not** directly comparable.
 - Phase 3 blocked on the power fault.
 
