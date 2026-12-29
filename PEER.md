@@ -33,7 +33,7 @@ It keeps chain connectivity, excluded volume, the benefit of burying hydrophobic
 
 ## Results so far
 
-A search on a two-dimensional grid found the best possible number of H-H contacts for four chains.
+For four chains on a two-dimensional grid, the best possible number of H-H contacts is now known and proved.
 
 | Residues | Simple upper limit | Best possible |
 |---|---|---|
@@ -42,9 +42,9 @@ A search on a two-dimensional grid found the best possible number of H-H contact
 | 20 | 11 | 9 |
 | 24 | 11 | 9 |
 
-The search agrees with checking every conformation for all H/P chains of 3 to 8 residues. These results are computed; proving them in Lean 4, software that checks each step of a mathematical proof, is the next stage. An existing Lean library for this model, Ptyche, has been built and checked as the foundation.
+Each result has two halves: a conformation that reaches the number, and a proof that no conformation exceeds it. Both are checked by Lean 4, software that verifies each step of a mathematical proof. For 10, 14 and 20 residues, only Lean's small core has to be trusted. For 24 residues, the search was run as ordinary software for speed, so that result also relies on Lean's compiler.
 
-Provably optimal HP folds are already available from the CPSP method. The intended contribution is to have the proof itself checked by Lean, and to extend it to energies for all 20 amino acids.
+Provably optimal HP folds are already available from the CPSP method. The contribution here is that the proof itself is checked by Lean. The next aim is to extend it to energies for all 20 amino acids.
 
 ## Towards realistic energies
 

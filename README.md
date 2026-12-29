@@ -1,10 +1,10 @@
 # latticefold
 
-Lowest-energy conformations of lattice proteins, with optimality bounds to be checked in Lean 4.
+Lowest-energy conformations of lattice proteins, with optimality bounds checked in Lean 4.
 
 Given a sequence and an energy table, the aim is to return the best conformation found (energy *E*) and a proved lower bound (*B*) on the energy of every conformation in the model. The answer is then at most *E − B* from optimal, and optimal when *E = B*.
 
-**Current state.** The optima below come from a branch-and-bound search tested against exhaustive enumeration. They are computed results and have not yet been proved in Lean.
+**Current state.** The optima of the four benchmark chains below are proved in Lean 4. The proofs for 10, 14 and 20 residues are checked entirely by the Lean kernel. The proof for 24 residues also relies on the Lean compiler.
 
 ## Model
 
@@ -42,13 +42,40 @@ The check reproduces the number of self-avoiding walks of 1 to 9 steps (4, 12, 3
 | `HydrophobicPolarModelBacktracking`, not part of the default build | succeeds |
 | Axioms of the five theorems in `runs/ptyche_axioms.lean` | `propext`, `Classical.choice`, `Quot.sound` only |
 
-Ptyche proves that its backtracking search counts exactly the conformations reaching a given score. The search prunes on self-avoidance and tests the score only on complete conformations. Pruning on a score bound, which keeps the node counts above small, is not covered by the theorems examined and is the first thing to be proved here.
+Ptyche proves that its backtracking search counts exactly the conformations reaching a given score. The search prunes on self-avoidance and tests the score only on complete conformations. Pruning on a score bound, which keeps the node counts above small, is not covered by the theorems examined. Run 3 supplies it.
+
+### 3. Optima certified in Lean
+
+29 December 2026, Lean 4.35.0, no Mathlib. For each chain Lean checks that a stated conformation reaches the optimum and that no conformation exceeds it.
+
+| Length | Certified optimum | Checked by | Axioms beyond Lean's standard three | Seconds |
+|---|---|---|---|---|
+| 10 | 4 | kernel | none | 1 |
+| 14 | 6 | kernel | none | 1 |
+| 20 | 9 | kernel | none | 34 |
+| 24 | 9 | kernel and `native_decide` | one, trusting the compiled search | 32 |
+
+The standard three are `propext`, `Classical.choice` and `Quot.sound`. Lengths 10 and 14 were timed together. Length 20 needs about 5 GB of memory.
+
+| File | Content |
+|---|---|
+| `Latticefold/Model.lean` | Definitions of conformation, contact, score and optimum |
+| `Latticefold/Parity.lean` | The parity bound |
+| `Latticefold/Search.lean` | The pruned search, `score_le_of_noneAbove` (the search is safe) and `score_le_capacity` (the parity bound for every conformation) |
+| `Latticefold/Short.lean`, `Length20.lean`, `Length24.lean` | The certificates |
+| `Latticefold/Tests.lean` | False claims that must be rejected |
+
+```
+lake build     # checks everything
+```
+
+The parity bound holds for chains of any length. The search theorem covers chains of up to 30 residues, the limit of its 64 × 64 grid encoding. The definitions are independent of Ptyche, and equivalence with Ptyche's definitions has not been proved.
 
 ## Method
 
 **Parity bound.** On the square and cubic lattices, adjacent sites have opposite parity, so every contact joins an even-numbered residue to an odd-numbered one. An interior residue has at most two free neighbours on the square lattice and a terminal residue at most three. Summing over H residues of each parity and taking the smaller total bounds the number of contacts. The face-centred cubic (FCC) lattice is not bipartite, so this argument does not apply there.
 
-**Pruning.** A partial conformation is abandoned when its score plus an upper bound on the contacts still possible cannot exceed the target. The search is correct only if that bound never underestimates what is still possible.
+**Pruning.** A partial conformation is abandoned when its score plus an upper bound on the contacts still possible cannot exceed the target. The search is correct only if that bound never underestimates what is still possible. The Lean search uses three bounds: the capacity left for each parity after sites lost to P residues, and the current score plus the most the remaining residues can add.
 
 **Hydrophobic cores.** For the cubic and FCC lattices, CPSP [3] finds provably optimal HP structures by threading the sequence through precomputed optimal H-cores. It is the reference method for longer chains.
 
@@ -56,10 +83,9 @@ Ptyche proves that its backtracking search counts exactly the conformations reac
 
 ## Next runs
 
-1. Prove the parity bound and score-based pruning in Lean, and use them to certify the table in run 1.
-2. Compare replica exchange with particle swarm, genetic and greedy searches at equal budgets.
-3. Replace the HP energies with a 20-residue integer contact table.
-4. Move to the cubic lattice, then FCC.
+1. Compare replica exchange with particle swarm, genetic and greedy searches at equal budgets.
+2. Replace the HP energies with a 20-residue integer contact table.
+3. Move to the cubic lattice, then FCC.
 
 A summary for readers with a biology background is in [PEER.md](PEER.md).
 

@@ -1,0 +1,7 @@
+name = "latticefold"
+version = "0.1.0"
+defaultTargets = ["Latticefold"]
+
+[[lean_lib]]
+name = "Latticefold"
+globs = ["Latticefold.+"]
