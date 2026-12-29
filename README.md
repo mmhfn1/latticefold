@@ -42,7 +42,7 @@ The check reproduces the number of self-avoiding walks of 1 to 9 steps (4, 12, 3
 | `HydrophobicPolarModelBacktracking`, not part of the default build | succeeds |
 | Axioms of the five theorems in `runs/ptyche_axioms.lean` | `propext`, `Classical.choice`, `Quot.sound` only |
 
-Ptyche proves that its backtracking search counts exactly the conformations reaching a given score. The search prunes on self-avoidance and tests the score only on complete conformations. Pruning on a score bound, which keeps the node counts above small, is not covered by the theorems examined. Run 3 supplies it.
+Ptyche proves that its backtracking search counts exactly the conformations reaching a given score. Its general theorem allows pruning on any condition that every partial conformation inherits from its extensions. The HP version uses self-avoidance as that condition and tests the score only on complete conformations. It contains no score bound to prune on, which is what keeps the node counts above small. Run 3 proves such a bound, with its own search.
 
 ### 3. Optima certified in Lean
 
